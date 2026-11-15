@@ -1,0 +1,383 @@
+/* Antigravity Quota Widget - AGY UsageHUD Aesthetic */
+
+.antigravity-quota-widget {
+    --hud-accent: var(--color-primary, #38bdf8);
+    --hud-ok: #38bdf8;
+    --hud-warn: #f59e0b;
+    --hud-crit: #ef4444;
+    --hud-card-bg: var(--color-widget-background-highlight, rgba(255, 255, 255, 0.03));
+    --hud-card-border: var(--color-widget-content-border, rgba(255, 255, 255, 0.08));
+    --hud-track: rgba(255, 255, 255, 0.08);
+}
+
+[data-scheme="light"] .antigravity-quota-widget {
+    --hud-ok: #0284c7;
+    --hud-warn: #d97706;
+    --hud-crit: #dc2626;
+    --hud-card-bg: rgba(0, 0, 0, 0.02);
+    --hud-card-border: rgba(0, 0, 0, 0.08);
+    --hud-track: rgba(0, 0, 0, 0.06);
+}
+
+/* Header with glowing status dot and Sparky */
+.agy-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 2px 8px;
+    border-bottom: 1px solid var(--hud-card-border);
+}
+
+.agy-status-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+    animation: agy-pulse-dot 2.5s ease-in-out infinite;
+}
+
+@keyframes agy-pulse-dot {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.6;
+        transform: scale(0.9);
+    }
+}
+
+.agy-session-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--color-text-highlight);
+}
+
+.agy-session-sub {
+    font-size: 1.1rem;
+    color: var(--color-text-subdue);
+    line-height: 1.2;
+}
+
+/* Sparky Mascot */
+.agy-mascot-slot {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.mascot {
+    display: inline-block;
+    width: 42px;
+    height: 44px;
+    position: relative;
+    color: #60a5fa;
+}
+
+.mascot svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    display: block;
+}
+
+.mascot .floor {
+    fill: currentColor;
+    opacity: 0.12;
+    transform-origin: 60px 117px;
+    animation: agy-shadow-breathe 4s ease-in-out infinite;
+}
+
+.mascot .float-body {
+    transform-origin: 60px 60px;
+    animation: agy-mascot-float 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.mascot .eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: agy-blink 6.5s linear infinite;
+}
+
+.mascot .eye {
+    fill: #121d31;
+}
+
+[data-scheme="light"] .mascot .eye {
+    fill: #0a0a0c;
+}
+
+@keyframes agy-mascot-float {
+    0%, 100% {
+        transform: translateY(2px) rotate(-0.6deg);
+    }
+    50% {
+        transform: translateY(-3px) rotate(0.6deg);
+    }
+}
+
+@keyframes agy-shadow-breathe {
+    0%, 100% {
+        transform: scaleX(1);
+        opacity: 0.12;
+    }
+    50% {
+        transform: scaleX(0.82);
+        opacity: 0.06;
+    }
+}
+
+@keyframes agy-blink {
+    0%, 43%, 46%, 100% {
+        transform: scaleY(1);
+    }
+    44.5% {
+        transform: scaleY(0.08);
+    }
+}
+
+/* Model Group Tabs */
+.agy-tabs {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.agy-tab-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-subdue);
+    font-size: 1.15rem;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.15s ease;
+}
+
+.agy-tab-btn:hover {
+    color: var(--color-text-paragraph);
+    background: var(--hud-card-bg);
+}
+
+.agy-tab-btn.active {
+    background: var(--hud-card-bg);
+    border-color: var(--hud-card-border);
+    color: var(--color-text-highlight);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* Metric Panel / Card */
+.agy-card {
+    background: var(--hud-card-bg);
+    border: 1px solid var(--hud-card-border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.agy-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--hud-card-border);
+}
+
+.agy-group-title {
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--color-text-highlight);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.agy-clock-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    stroke: var(--hud-accent);
+}
+
+.agy-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding: 0 8px;
+    border-radius: 9999px;
+    background: var(--hud-card-border);
+    color: var(--color-text-paragraph);
+    font-size: 1.05rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* 5-Hour Countdown & SVG Ring Grid */
+.time-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 14px;
+}
+
+.agy-caption {
+    font-size: 1.15rem;
+    color: var(--color-text-subdue);
+    margin-bottom: 2px;
+    font-weight: 400;
+}
+
+.time-value {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+    font-size: 2.3rem;
+    line-height: 1.15;
+    font-weight: 500;
+    letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--color-text-highlight);
+}
+
+.time-unit {
+    font-size: 1.3rem;
+    color: var(--color-text-subdue);
+    margin-left: 1px;
+    font-weight: 400;
+}
+
+.time-value .seconds {
+    font-size: 1.15rem;
+    color: var(--color-text-subdue);
+    font-weight: 400;
+    margin-left: 2px;
+}
+
+/* SVG Circular Usage Ring */
+.window-usage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.usage-ring {
+    position: relative;
+    width: 48px;
+    height: 48px;
+}
+
+.usage-ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    fill: none;
+    stroke-width: 3.5;
+}
+
+.usage-track {
+    stroke: var(--hud-track);
+}
+
+.usage-progress {
+    stroke-linecap: round;
+    transition: stroke 0.3s ease, stroke-dasharray 0.3s ease;
+}
+
+.usage-progress.status-ok {
+    stroke: var(--hud-ok);
+}
+
+.usage-progress.status-warn {
+    stroke: var(--hud-warn);
+}
+
+.usage-progress.status-crit {
+    stroke: var(--hud-crit);
+}
+
+.usage-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-highlight);
+}
+
+.usage-percent-symbol {
+    font-size: 0.95rem;
+    margin-left: 1px;
+    color: var(--color-text-subdue);
+    font-weight: 400;
+}
+
+.usage-caption {
+    font-size: 1.05rem;
+    color: var(--color-text-subdue);
+    line-height: 1;
+}
+
+/* Weekly Limit Section */
+.agy-weekly-section {
+    margin-top: 12px;
+}
+
+.agy-track {
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--hud-track);
+    overflow: hidden;
+    position: relative;
+}
+
+.agy-track-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.3s ease;
+}
+
+.agy-track-fill.status-ok {
+    background: var(--hud-ok);
+}
+
+.agy-track-fill.status-warn {
+    background: var(--hud-warn);
+}
+
+.agy-track-fill.status-crit {
+    background: var(--hud-crit);
+}
+
+/* Card Footer */
+.agy-card-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--hud-card-border);
+    font-size: 1.15rem;
+    color: var(--color-text-subdue);
+}
+
+.agy-card-foot strong {
+    font-weight: 500;
+    color: var(--color-text-highlight);
+    text-align: right;
+}

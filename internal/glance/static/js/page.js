@@ -6,7 +6,7 @@ import { elem, find, findAll } from './templating.js';
 async function fetchPageContent(pageData) {
     // TODO: handle non 200 status codes/time outs
     // TODO: add retries
-    const response = await fetch(`${pageData.baseURL}/api/pages/${pageData.slug}/content/`);
+    const response = await fetch(`${pageData.baseURL}/api/pages/${pageData.slug}/content/?_t=${Date.now()}`);
     const content = await response.text();
 
     return content;
@@ -655,6 +655,14 @@ async function setupTodos() {
     }
 }
 
+async function setupBookmarks() {
+    const elems = document.getElementsByClassName("bookmarks-group");
+    if (elems.length == 0) return;
+
+    const bookmarks = await import('./bookmarks.js');
+    bookmarks.setup();
+}
+
 function setupTruncatedElementTitles() {
     const elements = document.querySelectorAll(".text-truncate, .single-line-titles .title, .text-truncate-2-lines, .text-truncate-3-lines");
 
@@ -753,6 +761,61 @@ function initThemePicker() {
     });
 }
 
+let agyCountdownInterval = null;
+
+function setupAntigravityQuota() {
+    const quotaWidgets = document.querySelectorAll('.antigravity-quota-widget');
+    if (!quotaWidgets.length) return;
+
+    if (agyCountdownInterval) {
+        clearInterval(agyCountdownInterval);
+        agyCountdownInterval = null;
+    }
+
+    quotaWidgets.forEach(widget => {
+        const tabBtns = widget.querySelectorAll('.agy-tab-btn');
+        const cards = widget.querySelectorAll('.agy-card');
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.dataset.target;
+                tabBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                cards.forEach(card => {
+                    if (target === 'all' || card.dataset.groupId === target) {
+                        card.style.display = '';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+    });
+
+    const updateTimers = () => {
+        const now = Date.now();
+        document.querySelectorAll('.time-grid[data-reset-time]').forEach(grid => {
+            const resetTime = parseInt(grid.dataset.resetTime, 10);
+            if (!resetTime || isNaN(resetTime)) return;
+            const diff = Math.max(0, resetTime - now);
+            const totalSec = Math.floor(diff / 1000);
+            const h = Math.floor(totalSec / 3600);
+            const m = Math.floor((totalSec % 3600) / 60);
+            const s = totalSec % 60;
+
+            const hEl = grid.querySelector('.live-h');
+            const mEl = grid.querySelector('.live-m');
+            const sEl = grid.querySelector('.live-s');
+            if (hEl) hEl.textContent = String(h).padStart(2, '0');
+            if (mEl) mEl.textContent = String(m).padStart(2, '0');
+            if (sEl) sEl.innerHTML = `${String(s).padStart(2, '0')}<span>s</span>`;
+        });
+    };
+
+    updateTimers();
+    agyCountdownInterval = setInterval(updateTimers, 1000);
+}
+
 async function setupPage() {
     initThemePicker();
 
@@ -767,6 +830,8 @@ async function setupPage() {
         setupClocks()
         await setupCalendars();
         await setupTodos();
+        await setupBookmarks();
+        setupAntigravityQuota();
         setupCarousels();
         setupSearchBoxes();
         setupCollapsibleLists();
@@ -793,4 +858,5 @@ async function setupPage() {
     }
 }
 
+window.refreshPage = setupPage;
 setupPage();
