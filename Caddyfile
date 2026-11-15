@@ -1,0 +1,27 @@
+{
+    # Globalne opcje
+    # Opcjonalny adres email do powiadomień Let's Encrypt:
+    # email {$LETSENCRYPT_EMAIL}
+}
+
+{$DOMAIN:localhost} {
+    encode zstd gzip
+
+    # Reverse proxy do usługi Glance
+    reverse_proxy glance:8080 {
+        # Caddy automatycznie przekazuje nagłówki:
+        # X-Forwarded-For, X-Forwarded-Proto, X-Forwarded-Host
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+    }
+
+    # Nagłówki bezpieczeństwa HTTP
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    }
+}
+

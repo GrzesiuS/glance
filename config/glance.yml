@@ -1,0 +1,105 @@
+server:
+  port: 8082
+  assets-path: /app/assets
+  proxied: true
+branding:
+  hide-footer: true
+# Glance Dashboard Configuration
+pages:
+  - name: Startpage
+    width: default
+    hide-desktop-navigation: true
+    center-vertically: true
+    columns:
+      - size: small
+        widgets:
+          - type: clock
+            timezones:
+              - timezone: Europe/Warsaw
+                label: Warszawa
+          - type: weather
+            location: Niepołomice, Poland          
+          - type: calendar
+      - size: full
+        widgets:
+          - type: bookmarks
+            groups:
+              # Infrastructure and core network services
+              - title: Infrastructure & Network
+                links:
+                  - title: Proxmox
+                    url: https://proxmox.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/proxmox.svg
+                  - title: Proxmox Backup Server
+                    url: https://pbs.local.szczurek.priv.pl/
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/proxmox-backup-server.svg
+                  - title: Synology
+                    url: https://synology.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/synology.svg
+                  - title: Router
+                    url: https://router.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/router.svg
+                  - title: AdGuard Home
+                    url: https://adguard.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/adguard-home.svg
+                  - title: Cosmos Cloud
+                    url: https://cosmos.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/cosmos-cloud.png
+                  - title: Vigil
+                    url: https://vigil.local.szczurek.priv.pl
+                    icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/agentgateway.png
+              # Smart home and IoT
+              - title: Smart Home
+                links:
+                  - title: Home Assistant
+                    url: https://ha.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/home-assistant.svg
+                  - title: ESPHome
+                    url: https://esphome.local.szczurek.priv.pl/
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/esphome.svg
+                  - title: Portfel
+                    url: https://wallet.local.szczurek.priv.pl/
+                    icon: wallet.svg
+              # Daily utilities and tools
+              - title: Utilities
+                links:
+                  - title: Memos
+                    url: https://memos.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/memos.svg
+                  - title: MeTube
+                    url: https://metube.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/metube.svg
+                  - title: Omnitools
+                    url: https://omnitools.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/it-tools.svg
+                  - title: Docker Files
+                    url: https://dockerfiles.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/filerise.png
+                  - title: Biwaki
+                    url: https://gpxvis.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/openstreetmap.svg
+                  - title: Dockhand
+                    url: https://dockhand.local.szczurek.priv.pl/
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/docker.svg
+                  - title: Speedtest
+                    url: https://speedtest.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/speedtest-tracker.png
+              # Other services and gaming
+              - title: Services & Gaming
+                links:
+                  - title: SpeakGuard
+                    url: https://speakguard.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/teamspeak.svg
+                  - title: Gotify
+                    url: https://gotify.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/gotify.svg
+                  - title: Uptime
+                    url: https://uptime.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/uptime-kuma.svg
+                  - title: CS2 Files
+                    url: https://cs2files.local.szczurek.priv.pl
+                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/counter-strike-2.png
+      - size: small
+        widgets:
+          - type: antigravity-quota
+            title: Antigravity Quota

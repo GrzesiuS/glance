@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="vaultGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10B981"/>
+      <stop offset="50%" stop-color="#06B6D4"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="innerGlow" x1="14" y1="12" x2="34" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <!-- Background Shield with Gradient Border -->
+  <rect x="4" y="4" width="40" height="40" rx="12" fill="#0A101D" stroke="url(#vaultGrad)" stroke-width="2.5"/>
+  <rect x="6.5" y="6.5" width="35" height="35" rx="9.5" fill="url(#vaultGrad)" fill-opacity="0.12"/>
+
+  <!-- Left Spine of Portfel (P) -->
+  <path d="M16 14V34" stroke="url(#innerGlow)" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Loop of P -->
+  <path d="M16 14H25.5C29.0899 14 32 16.9101 32 20.5C32 24.0899 29.0899 27 25.5 27H16" stroke="url(#innerGlow)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Upward Financial Growth Vector (Top-Right) -->
+  <path d="M25 20.5L34.5 11M34.5 11H28M34.5 11V17.5" stroke="#34D399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Central Vault Spark -->
+  <circle cx="23.5" cy="20.5" r="2.2" fill="#F8FAFC"/>
+</svg>
+

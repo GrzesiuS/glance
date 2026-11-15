@@ -1,0 +1,103 @@
+services:
+  glance:
+    image: ${GLANCE_IMAGE:-glanceapp/glance:latest}
+    # Umożliwia zbudowanie obrazu ze źródeł lokalnych (np. docker compose build):
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: glance
+    restart: unless-stopped
+
+    # Izolacja i uprawnienia bezpieczeństwa (Security Hardening)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    user: "${PUID:-0}:${PGID:-0}"
+
+    environment:
+      - TZ=${TZ:-Europe/Warsaw}
+    env_file:
+      - path: .env
+        required: false
+
+    # Tryb host pozwala na bezpośredni dostęp do lokalnego demona Antigravity Hub (127.0.0.1:<hubPort>)
+    # oraz eliminuje konieczność mapowania portów
+    network_mode: host
+
+    volumes:
+      # Katalog konfiguracyjny w trybie odczytu i zapisu (umożliwia dodawanie i edycję zakładek z UI):
+      - ./config:/app/config
+      # Katalog na własne ikony i assety (np. ./assets/icons lub ./icons na hoście):
+      - ./assets:/app/assets
+      - /etc/localtime:/etc/localtime:ro
+      # Plik stanu i tokena lokalnego demona Antigravity Hub:
+      - /root/.gemini/antigravity/daemon:/app/daemon:ro
+      # Odkomentuj poniższy montaż TYLKO jeśli korzystasz z widgetu 'docker-containers':
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8082/api/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+    # Ochrona przed nadmiernym zużyciem zasobów
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          memory: 64M
+
+    # Ograniczenie rozmiaru logów (zapobiega zapełnieniu dysku)
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Opcjonalny reverse proxy z automatycznym HTTPS (Let's Encrypt)
+  # Uruchom za pomocą: docker compose --profile proxy up -d
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: glance-caddy
+    restart: unless-stopped
+    profiles:
+      - proxy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      - DOMAIN=${DOMAIN:-localhost}
+      - LETSENCRYPT_EMAIL=${LETSENCRYPT_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      glance:
+        condition: service_healthy
+    networks:
+      - glance-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  glance-net:
+    name: glance-network
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+
