@@ -1,30 +1,123 @@
 {{ template "widget-base.html" . }}
 
 {{ define "widget-content" }}
-<div class="dynamic-columns list-gap-24 list-with-separator">
-    {{- range .Groups }}
-    <div class="bookmarks-group"{{ if .Color }} style="--bookmarks-group-color: {{ .Color.String | safeCSS }}"{{ end }}>
-        {{- if ne .Title "" }}
-        <div class="bookmarks-group-title size-h3 margin-bottom-3">{{ .Title }}</div>
-        {{- end }}
-        <ul class="list list-gap-2">
-        {{- range .Links }}
-        <li>
-            <div class="flex items-center gap-10">
-                {{- if ne "" .Icon.URL }}
-                <div class="bookmarks-icon-container">
-                    <img class="bookmarks-icon{{ if .Icon.AutoInvert }} flat-icon{{ end }}" src="{{ .Icon.URL }}" alt="" loading="lazy">
-                </div>
-                {{- end }}
-                <a href="{{ .URL | safeURL }}" class="bookmarks-link {{ if .HideArrow }}bookmarks-link-no-arrow {{ end }}color-highlight size-h4" {{ if .Target }}target="{{ .Target }}"{{ end }} rel="noreferrer">{{ .Title }}</a>
-            </div>
-            {{- if .Description }}
-            <div class="margin-bottom-5">{{ .Description }}</div>
-            {{- end }}
-        </li>
-        {{- end }}
-        </ul>
+<div class="bookmarks-widget-inner">
+    <div class="bookmarks-toolbar flex items-center justify-end">
+        <button type="button" class="add-bookmark-trigger-btn flex items-center gap-6" title="Dodaj nową zakładkę">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Dodaj zakładkę</span>
+        </button>
     </div>
-    {{- end }}
+
+    <div class="dynamic-columns list-gap-24 list-with-separator">
+        {{- range $group := .Groups }}
+        <div class="bookmarks-group"{{ if $group.Color }} style="--bookmarks-group-color: {{ $group.Color.String | safeCSS }}"{{ end }}>
+            {{- if ne $group.Title "" }}
+            <div class="bookmarks-group-title size-h3 margin-bottom-3">{{ $group.Title }}</div>
+            {{- end }}
+            <ul class="list list-gap-2">
+            {{- range $group.Links }}
+            <li class="bookmark-item">
+                <div class="flex items-center justify-between gap-10">
+                    <div class="flex items-center gap-10 min-w-0">
+                        {{- if ne "" .Icon.URL }}
+                        <div class="bookmarks-icon-container">
+                            <img class="bookmarks-icon{{ if .Icon.AutoInvert }} flat-icon{{ end }}" src="{{ .Icon.URL }}" alt="" loading="lazy">
+                        </div>
+                        {{- end }}
+                        <a href="{{ .URL | safeURL }}" class="bookmarks-link {{ if .HideArrow }}bookmarks-link-no-arrow {{ end }}color-highlight size-h4 text-truncate" {{ if .Target }}target="{{ .Target }}"{{ end }} rel="noreferrer">{{ .Title }}</a>
+                    </div>
+                    <button type="button" class="edit-bookmark-trigger-btn shrink-0" aria-label="Edytuj zakładkę" title="Edytuj zakładkę"
+                        data-group="{{ $group.Title }}" data-title="{{ .Title }}" data-url="{{ .URL }}" data-icon="{{ .Icon.URL }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                    </button>
+                </div>
+                {{- if .Description }}
+                <div class="margin-bottom-5">{{ .Description }}</div>
+                {{- end }}
+            </li>
+            {{- end }}
+            </ul>
+        </div>
+        {{- end }}
+    </div>
+
+    <dialog class="add-bookmark-dialog glance-dialog">
+        <div class="glance-dialog-container">
+            <div class="glance-dialog-header flex items-center justify-between">
+                <h3 class="size-h3 color-text-highlight bookmark-dialog-title">Dodaj nową zakładkę</h3>
+                <button type="button" class="glance-dialog-close" aria-label="Zamknij">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <form class="add-bookmark-form">
+                <input type="hidden" class="bookmark-mode" value="add">
+                <input type="hidden" class="bookmark-orig-group" value="">
+                <input type="hidden" class="bookmark-orig-title" value="">
+                <input type="hidden" class="bookmark-orig-url" value="">
+
+                <div class="glance-form-group">
+                    <label class="glance-label">Kategoria / Grupa</label>
+                    <select class="bookmark-group-select glance-select" required>
+                        {{- range .Groups }}
+                        {{- if ne .Title "" }}
+                        <option value="{{ .Title }}">{{ .Title }}</option>
+                        {{- end }}
+                        {{- end }}
+                        <option value="__NEW_GROUP__">+ Nowa kategoria...</option>
+                    </select>
+                    <input type="text" class="bookmark-custom-group glance-input margin-top-6 hidden" placeholder="Wpisz nazwę nowej kategorii" autocomplete="off">
+                </div>
+
+                <div class="glance-form-group">
+                    <label class="glance-label">Tytuł zakładki</label>
+                    <input type="text" class="bookmark-title glance-input" placeholder="np. Portainer" required autocomplete="off">
+                </div>
+
+                <div class="glance-form-group">
+                    <label class="glance-label">Adres URL</label>
+                    <input type="url" class="bookmark-url glance-input" placeholder="https://..." required autocomplete="off">
+                </div>
+
+                <div class="glance-form-group">
+                    <label class="glance-label">Ikona (opcjonalnie)</label>
+                    <div class="flex items-center gap-10">
+                        <input type="text" class="bookmark-icon glance-input grow" list="local-icons-list" placeholder="np. router.svg, proxmox, local:nazwa, di:nazwa lub URL" autocomplete="off">
+                        <div class="bookmark-icon-preview-box flex items-center justify-center shrink-0 hidden" title="Podgląd ikony">
+                            <img class="bookmark-icon-preview" src="" alt="">
+                        </div>
+                        <label class="glance-btn glance-btn-secondary shrink-0 cursor-pointer" title="Wgraj ikonę z dysku do katalogu icons">
+                            <input type="file" class="bookmark-icon-upload-input hidden" accept=".svg,.png,.webp,.ico,.jpg,.jpeg">
+                            <span>Wgraj...</span>
+                        </label>
+                    </div>
+                    <datalist id="local-icons-list"></datalist>
+                    <div class="size-h6 color-text-subdue margin-top-3">
+                        Wpisz nazwę ikony z katalogu <code>assets/icons/</code> (np. <code>router.svg</code> lub <code>router</code>), wybierz z listy lub kliknij <em>Wgraj</em>.
+                    </div>
+                </div>
+
+                <div class="bookmark-error glance-error-message hidden"></div>
+
+                <div class="glance-dialog-actions flex items-center justify-between margin-top-16">
+                    <button type="button" class="glance-btn glance-btn-danger bookmark-delete-btn hidden">Usuń</button>
+                    <div class="flex items-center gap-10 margin-left-auto">
+                        <button type="button" class="glance-btn glance-btn-secondary glance-dialog-cancel">Anuluj</button>
+                        <button type="submit" class="glance-btn glance-btn-primary bookmark-submit-btn">Dodaj zakładkę</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </dialog>
 </div>
 {{ end }}

@@ -6,6 +6,8 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -134,6 +136,51 @@ type customIconField struct {
 	AutoInvert bool
 }
 
+func resolveLocalIconURL(name string) string {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return ""
+	}
+
+	if strings.HasPrefix(name, "http://") || strings.HasPrefix(name, "https://") || strings.HasPrefix(name, "/") {
+		return name
+	}
+
+	candidates := []string{
+		"/app/assets/icons",
+		"assets/icons",
+		"/app/assets",
+		"assets",
+	}
+
+	if strings.Contains(name, ".") {
+		for _, dir := range candidates {
+			if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+				if strings.HasSuffix(dir, "icons") {
+					return "/assets/icons/" + name
+				}
+				return "/assets/" + name
+			}
+		}
+		return "/assets/icons/" + name
+	}
+
+	extensions := []string{".svg", ".png", ".webp", ".ico", ".jpg", ".jpeg"}
+	for _, ext := range extensions {
+		for _, dir := range candidates {
+			target := filepath.Join(dir, name+ext)
+			if _, err := os.Stat(target); err == nil {
+				if strings.HasSuffix(dir, "icons") {
+					return "/assets/icons/" + name + ext
+				}
+				return "/assets/" + name + ext
+			}
+		}
+	}
+
+	return "/assets/icons/" + name + ".svg"
+}
+
 func newCustomIconField(value string) customIconField {
 	const autoInvertPrefix = "auto-invert "
 	field := customIconField{}
@@ -145,7 +192,11 @@ func newCustomIconField(value string) customIconField {
 
 	prefix, icon, found := strings.Cut(value, ":")
 	if !found {
-		field.URL = template.URL(value)
+		if strings.HasPrefix(value, "http://") || strings.HasPrefix(value, "https://") || strings.HasPrefix(value, "/") {
+			field.URL = template.URL(value)
+		} else {
+			field.URL = template.URL(resolveLocalIconURL(value))
+		}
 		return field
 	}
 
@@ -160,6 +211,8 @@ func newCustomIconField(value string) customIconField {
 	}
 
 	switch prefix {
+	case "local", "custom", "icons":
+		field.URL = template.URL(resolveLocalIconURL(icon))
 	case "si":
 		field.AutoInvert = true
 		field.URL = template.URL("https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/" + basename + ".svg")

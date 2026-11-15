@@ -29,3 +29,221 @@
     height: 20px;
     opacity: 0.8;
 }
+
+/* Pasek narzędzi i przycisk otwierający */
+.bookmarks-toolbar {
+    margin-bottom: 1.2rem;
+}
+
+.add-bookmark-trigger-btn {
+    font-size: var(--font-size-h5);
+    color: var(--color-text-paragraph);
+    background-color: var(--color-widget-background-highlight);
+    border: 1px solid var(--color-widget-content-border);
+    padding: 0.4rem 0.9rem;
+    border-radius: var(--border-radius);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.add-bookmark-trigger-btn:hover {
+    color: var(--color-text-highlight);
+    background-color: var(--color-separator);
+    border-color: var(--color-primary);
+}
+
+/* Modal Dialog dla nowej zakładki */
+.glance-dialog {
+    border: 1px solid var(--color-popover-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-popover-background);
+    color: var(--color-text-base);
+    padding: 0;
+    width: 90%;
+    max-width: 440px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    margin: auto;
+}
+
+.glance-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+}
+
+.glance-dialog-container {
+    padding: 1.8rem;
+}
+
+.glance-dialog-header {
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--color-separator);
+}
+
+.glance-dialog-close {
+    color: var(--color-text-subdue);
+    padding: 0.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.glance-dialog-close:hover {
+    color: var(--color-text-highlight);
+}
+
+.glance-form-group {
+    margin-bottom: 1.2rem;
+}
+
+.glance-label {
+    display: block;
+    font-size: var(--font-size-h6);
+    color: var(--color-text-base-muted);
+    margin-bottom: 0.4rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.glance-input, .glance-select {
+    width: 100%;
+    background-color: var(--color-widget-background);
+    border: 1px solid var(--color-widget-content-border);
+    border-radius: var(--border-radius);
+    padding: 0.7rem 1rem;
+    font-size: var(--font-size-base);
+    color: var(--color-text-highlight);
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease;
+}
+
+.glance-input:focus, .glance-select:focus {
+    border-color: var(--color-primary);
+}
+
+.glance-select {
+    cursor: pointer;
+}
+
+.glance-select option {
+    background-color: var(--color-widget-background);
+    color: var(--color-text-highlight);
+}
+
+.glance-btn {
+    padding: 0.6rem 1.4rem;
+    border-radius: var(--border-radius);
+    font-size: var(--font-size-h5);
+    font-weight: 500;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.glance-btn-primary {
+    background-color: var(--color-primary);
+    color: var(--color-background);
+    border: 1px solid var(--color-primary);
+}
+
+.glance-btn-primary:hover:not(:disabled) {
+    filter: brightness(1.15);
+}
+
+.glance-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.glance-btn-secondary {
+    background-color: transparent;
+    color: var(--color-text-paragraph);
+    border: 1px solid var(--color-widget-content-border);
+}
+
+.glance-btn-secondary:hover {
+    color: var(--color-text-highlight);
+    background-color: var(--color-widget-background-highlight);
+}
+
+.glance-btn-danger {
+    background-color: transparent;
+    color: var(--color-negative);
+    border: 1px solid var(--color-negative);
+}
+
+.glance-btn-danger:hover:not(:disabled) {
+    background-color: var(--color-negative);
+    color: var(--color-background);
+}
+
+.glance-btn-danger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Przycisk edycji pojedynczej zakładki */
+.edit-bookmark-trigger-btn {
+    opacity: 0;
+    transition: opacity 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    padding: 0.3rem 0.5rem;
+    border-radius: var(--border-radius);
+    color: var(--color-text-subdue);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    cursor: pointer;
+}
+
+.bookmark-item:hover .edit-bookmark-trigger-btn,
+.edit-bookmark-trigger-btn:focus {
+    opacity: 1;
+}
+
+.edit-bookmark-trigger-btn:hover {
+    color: var(--color-primary);
+    background-color: var(--color-widget-background-highlight);
+}
+
+@media (hover: none) {
+    .edit-bookmark-trigger-btn {
+        opacity: 0.6;
+    }
+}
+
+.margin-left-auto {
+    margin-left: auto;
+}
+
+.glance-error-message {
+    color: var(--color-negative);
+    font-size: var(--font-size-h6);
+    margin-top: 0.8rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--border-radius);
+    background-color: rgba(255, 60, 60, 0.1);
+    border: 1px solid rgba(255, 60, 60, 0.25);
+}
+
+.bookmark-icon-preview-box {
+    width: 36px;
+    height: 36px;
+    background-color: var(--color-widget-background-highlight);
+    border: 1px solid var(--color-widget-content-border);
+    border-radius: var(--border-radius);
+    padding: 4px;
+}
+
+.bookmark-icon-preview {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.hidden {
+    display: none !important;
+}

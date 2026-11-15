@@ -28,12 +28,14 @@ const STATIC_ASSETS_CACHE_DURATION = 24 * time.Hour
 var reservedPageSlugs = []string{"login", "logout"}
 
 type application struct {
-	Version   string
-	CreatedAt time.Time
-	Config    config
+	Version    string
+	CreatedAt  time.Time
+	Config     config
+	configPath string
 
 	parsedManifest []byte
 
+	pagesMu    sync.RWMutex
 	slugToPage map[string]*page
 	widgetByID map[uint64]widget
 
@@ -44,11 +46,12 @@ type application struct {
 	failedAuthAttempts     map[string]*failedAuthAttempt
 }
 
-func newApplication(c *config) (*application, error) {
+func newApplication(c *config, configPath string) (*application, error) {
 	app := &application{
 		Version:    buildVersion,
 		CreatedAt:  time.Now(),
 		Config:     *c,
+		configPath: configPath,
 		slugToPage: make(map[string]*page),
 		widgetByID: make(map[uint64]widget),
 	}
@@ -303,12 +306,93 @@ func (a *application) populateTemplateRequestData(data *templateRequestData, r *
 	data.Theme = theme
 }
 
+func (a *application) getPage(slug string) (*page, bool) {
+	a.pagesMu.RLock()
+	defer a.pagesMu.RUnlock()
+	page, exists := a.slugToPage[slug]
+	return page, exists
+}
+
+func (a *application) reloadPagesFromDisk() error {
+	contents, _, err := parseYAMLIncludes(a.configPath)
+	if err != nil {
+		return fmt.Errorf("reading config: %w", err)
+	}
+
+	newCfg, err := newConfigFromYAML(contents)
+	if err != nil {
+		return fmt.Errorf("parsing config: %w", err)
+	}
+
+	providers := &widgetProviders{
+		assetResolver: a.StaticAssetPath,
+	}
+
+	newSlugToPage := make(map[string]*page)
+	newWidgetByID := make(map[uint64]widget)
+
+	if len(newCfg.Pages) > 0 {
+		newSlugToPage[""] = &newCfg.Pages[0]
+	}
+
+	for p := range newCfg.Pages {
+		page := &newCfg.Pages[p]
+		page.PrimaryColumnIndex = -1
+
+		if page.Slug == "" {
+			page.Slug = titleToSlug(page.Title)
+		}
+
+		if slices.Contains(reservedPageSlugs, page.Slug) {
+			continue
+		}
+
+		newSlugToPage[page.Slug] = page
+
+		if page.Width == "default" {
+			page.Width = ""
+		}
+
+		if page.DesktopNavigationWidth == "" && page.DesktopNavigationWidth != "default" {
+			page.DesktopNavigationWidth = page.Width
+		}
+
+		for i := range page.HeadWidgets {
+			widget := page.HeadWidgets[i]
+			newWidgetByID[widget.GetID()] = widget
+			widget.setProviders(providers)
+		}
+
+		for c := range page.Columns {
+			column := &page.Columns[c]
+
+			if page.PrimaryColumnIndex == -1 && column.Size == "full" {
+				page.PrimaryColumnIndex = int8(c)
+			}
+
+			for w := range column.Widgets {
+				widget := column.Widgets[w]
+				newWidgetByID[widget.GetID()] = widget
+				widget.setProviders(providers)
+			}
+		}
+	}
+
+	a.pagesMu.Lock()
+	a.slugToPage = newSlugToPage
+	a.widgetByID = newWidgetByID
+	a.Config.Pages = newCfg.Pages
+	a.pagesMu.Unlock()
+
+	return nil
+}
+
 func (a *application) handlePageRequest(w http.ResponseWriter, r *http.Request) {
 	if a.handleUnauthorizedResponse(w, r, redirectToLogin) {
 		return
 	}
 
-	page, exists := a.slugToPage[r.PathValue("page")]
+	page, exists := a.getPage(r.PathValue("page"))
 	if !exists {
 		a.handleNotFound(w, r)
 		return
@@ -336,11 +420,15 @@ func (a *application) handlePageContentRequest(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	page, exists := a.slugToPage[r.PathValue("page")]
+	page, exists := a.getPage(r.PathValue("page"))
 	if !exists {
 		a.handleNotFound(w, r)
 		return
 	}
+
+	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+	w.Header().Set("Pragma", "no-cache")
+	w.Header().Set("Expires", "0")
 
 	pageData := templateData{
 		Page: page,
@@ -455,6 +543,11 @@ func (a *application) server() (func() error, func() error) {
 	}
 
 	mux.HandleFunc("/api/widgets/{widget}/{path...}", a.handleWidgetRequest)
+	mux.HandleFunc("POST /api/bookmarks/add", a.handleAddBookmarkRequest)
+	mux.HandleFunc("POST /api/bookmarks/edit", a.handleEditBookmarkRequest)
+	mux.HandleFunc("POST /api/bookmarks/delete", a.handleDeleteBookmarkRequest)
+	mux.HandleFunc("GET /api/icons/list", a.handleListIconsRequest)
+	mux.HandleFunc("POST /api/icons/upload", a.handleUploadIconRequest)
 	mux.HandleFunc("GET /api/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
