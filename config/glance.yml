@@ -18,7 +18,7 @@ pages:
               - timezone: Europe/Warsaw
                 label: Warszawa
           - type: weather
-            location: Niepołomice, Poland          
+            location: Niepołomice, Poland
           - type: calendar
       - size: full
         widgets:
@@ -42,12 +42,15 @@ pages:
                   - title: AdGuard Home
                     url: https://adguard.local.szczurek.priv.pl
                     icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/svg/adguard-home.svg
-                  - title: Cosmos Cloud
-                    url: https://cosmos.szczurek.priv.pl
-                    icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/cosmos-cloud.png
+                  - title: Caddy
+                    url: https://caddy.local.szczurek.priv.pl
+                    icon: caddy.png
                   - title: Vigil
                     url: https://vigil.local.szczurek.priv.pl
                     icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/agentgateway.png
+                  - title: UniFi Network
+                    url: https://unifi.local.szczurek.priv.pl
+                    icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/ubiquiti-unifi.svg
               # Smart home and IoT
               - title: Smart Home
                 links:
@@ -60,6 +63,9 @@ pages:
                   - title: Portfel
                     url: https://wallet.local.szczurek.priv.pl/
                     icon: wallet.svg
+                  - title: Nuki
+                    url: https://nuki.local.szczurek.priv.pl/
+                    icon: nuki-svgrepo-com.png
               # Daily utilities and tools
               - title: Utilities
                 links:
@@ -84,6 +90,9 @@ pages:
                   - title: Speedtest
                     url: https://speedtest.local.szczurek.priv.pl
                     icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/speedtest-tracker.png
+                  - title: Accumula
+                    url: https://accumula.local.szczurek.priv.pl/
+                    icon: accumula.png
               # Other services and gaming
               - title: Services & Gaming
                 links:
@@ -99,7 +108,14 @@ pages:
                   - title: CS2 Files
                     url: https://cs2files.local.szczurek.priv.pl
                     icon: https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main/png/counter-strike-2.png
+                  - title: Mariola
+                    url: https://mariola.szczurek.priv.pl/
+                    icon: icon.png
       - size: small
         widgets:
-          - type: antigravity-quota
-            title: Antigravity Quota
+          - type: google-calendar
+            title: Kalendarz Google
+            timezone: Europe/Warsaw
+            ical-url: ${GOOGLE_CALENDAR_ICS_URL}
+          - type: to-do
+            title: Lista TODO
