@@ -3,3 +3,4 @@
 /.idea
 /glance*.yml
 .env
+config/todos.json

@@ -37,20 +37,56 @@ function inputMarginAnim(entrance = true) {
     }
 }
 
+function getTodosBaseURL() {
+    return (typeof pageData !== "undefined" && pageData.baseURL) ? pageData.baseURL : "";
+}
+
 function loadFromLocalStorage(id) {
-    return JSON.parse(localStorage.getItem(`todo-${id}`) || "[]");
+    try {
+        return JSON.parse(localStorage.getItem(`todo-${id}`) || "[]");
+    } catch {
+        return [];
+    }
 }
 
 function saveToLocalStorage(id, data) {
-    localStorage.setItem(`todo-${id}`, JSON.stringify(data));
+    try {
+        localStorage.setItem(`todo-${id}`, JSON.stringify(data));
+    } catch {
+        // ignore storage quota errors
+    }
+}
+
+async function fetchTodosFromServer(id) {
+    const query = id ? `?id=${encodeURIComponent(id)}` : "";
+    const resp = await fetch(`${getTodosBaseURL()}/api/todos${query}`, {
+        cache: "no-store"
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    return Array.isArray(data.items) ? data.items : [];
+}
+
+async function saveTodosToServer(id, items) {
+    const query = id ? `?id=${encodeURIComponent(id)}` : "";
+    const resp = await fetch(`${getTodosBaseURL()}/api/todos${query}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items })
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    return Array.isArray(data.items) ? data.items : items;
 }
 
 function Item(unserialize = {}, onUpdate, onDelete, onEscape, onDragStart) {
     let item, input, inputArea;
 
     const serializeable = {
+        id: unserialize.id || "",
         text: unserialize.text || "",
-        checked: unserialize.checked || false
+        checked: unserialize.checked || false,
+        createdAt: unserialize.createdAt || ""
     };
 
     item = elem().classes("todo-item", "flex", "gap-10", "items-center").append(
@@ -97,7 +133,11 @@ function Item(unserialize = {}, onUpdate, onDelete, onEscape, onDragStart) {
     input.component.setValue(serializeable.text);
     return item.component({
         focusInput: () => inputArea.focus(),
-        serialize: () => serializeable
+        serialize: () => serializeable,
+        setMeta: (id, createdAt) => {
+            if (id) serializeable.id = id;
+            if (createdAt) serializeable.createdAt = createdAt;
+        }
     });
 }
 
@@ -106,6 +146,12 @@ function Todo(id) {
     let queuedForRemoval = 0;
     let reorderable;
     let isDragging = false;
+    let isSaving = false;
+    let lastSyncedSignature = "";
+
+    const computeSignature = (list) => JSON.stringify(
+        list.map(it => ({ id: it.id || "", text: it.text || "", checked: !!it.checked }))
+    );
 
     const onDragEnd = () => isDragging = false;
     const onDragStart = (event, element) => {
@@ -113,16 +159,33 @@ function Todo(id) {
         reorderable.component.onDragStart(event, element);
     };
 
-    const saveItems = () => {
+    const saveItems = async () => {
         if (isDragging) return;
 
-        saveToLocalStorage(
-            id, items.children.map(item => item.component.serialize())
-        );
+        const serialized = items.children.map(item => item.component.serialize());
+        saveToLocalStorage(id, serialized);
+        lastSyncedSignature = computeSignature(serialized);
+
+        isSaving = true;
+        try {
+            const saved = await saveTodosToServer(id, serialized);
+            // Sync back server-generated IDs without re-rendering DOM
+            if (saved.length === items.children.length) {
+                for (let i = 0; i < saved.length; i++) {
+                    items.children[i].component.setMeta(saved[i].id, saved[i].createdAt);
+                }
+            }
+            lastSyncedSignature = computeSignature(saved);
+            saveToLocalStorage(id, saved);
+        } catch (err) {
+            console.error("Failed to save todos to server:", err);
+        } finally {
+            isSaving = false;
+        }
     };
 
     const onItemRepositioned = () => saveItems();
-    const debouncedOnItemUpdate = throttledDebounce(saveItems, 10, 1000);
+    const debouncedOnItemUpdate = throttledDebounce(saveItems, 10, 500);
 
     const onItemDelete = (item) => {
         if (lastAddedItem === item) lastAddedItem = null;
@@ -145,6 +208,54 @@ function Todo(id) {
         () => inputArea.focus(),
         onDragStart
     );
+
+    const renderList = (serverItems) => {
+        items.innerHTML = "";
+        for (const data of serverItems) {
+            items.append(newItem(data));
+        }
+        if (serverItems.length > 0) {
+            inputContainer.classList.add("margin-bottom-15");
+            inputContainer.style.marginBottom = "";
+        } else {
+            inputContainer.classList.remove("margin-bottom-15");
+            inputContainer.style.marginBottom = "";
+        }
+    };
+
+    const syncFromServer = async (initial = false) => {
+        if (isDragging || isSaving || queuedForRemoval > 0) return;
+        // Avoid clobbering while user is actively editing a task textarea
+        if (!initial && document.activeElement && items.contains(document.activeElement)) {
+            return;
+        }
+
+        try {
+            let serverItems = await fetchTodosFromServer(id);
+
+            // One-time migration from localStorage if server list is empty
+            if (initial && serverItems.length === 0) {
+                const localItems = loadFromLocalStorage(id);
+                if (localItems.length > 0) {
+                    serverItems = await saveTodosToServer(id, localItems);
+                }
+            }
+
+            const sig = computeSignature(serverItems);
+            if (initial || sig !== lastSyncedSignature) {
+                lastSyncedSignature = sig;
+                saveToLocalStorage(id, serverItems);
+                renderList(serverItems);
+            }
+        } catch (err) {
+            if (initial) {
+                console.warn("Falling back to localStorage todos:", err);
+                const localItems = loadFromLocalStorage(id);
+                lastSyncedSignature = computeSignature(localItems);
+                renderList(localItems);
+            }
+        }
+    };
 
     const addNewItem = (itemText, prepend) => {
         const totalItemsBeforeAppending = items.children.length;
@@ -179,23 +290,18 @@ function Todo(id) {
         }
     };
 
-    items = elem()
-        .classes("todo-items")
-        .append(
-            ...loadFromLocalStorage(id).map(data => newItem(data))
-        );
+    items = elem().classes("todo-items");
 
-    return fragment().append(
+    const frag = fragment().append(
         inputContainer = elem()
             .classes("todo-input", "flex", "gap-10", "items-center")
-            .classesIf(items.children.length > 0, "margin-bottom-15")
             .styles({ paddingRight: "2.5rem" })
             .append(
                 elem().classes("todo-plus-icon", "shrink-0"),
                 input = autoScalingTextarea(textarea => inputArea = textarea
                     .on("keydown", handleInputKeyDown)
                     .attrs({
-                        placeholder: "Add a task",
+                        placeholder: "Dodaj zadanie...",
                         spellcheck: "false"
                     })
                 ).classes("grow", "min-width-0")
@@ -203,6 +309,26 @@ function Todo(id) {
 
         reorderable = verticallyReorderable(items, onItemRepositioned, onDragEnd),
     );
+
+    syncFromServer(true);
+
+    const pollInterval = setInterval(() => {
+        if (!document.body.contains(items)) {
+            clearInterval(pollInterval);
+            return;
+        }
+        if (document.visibilityState === "visible") {
+            syncFromServer(false);
+        }
+    }, 10000);
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && document.body.contains(items)) {
+            syncFromServer(false);
+        }
+    });
+
+    return frag;
 }
 
 

@@ -38,6 +38,7 @@ type application struct {
 	pagesMu    sync.RWMutex
 	slugToPage map[string]*page
 	widgetByID map[uint64]widget
+	todos      *todoStore
 
 	RequiresAuth           bool
 	authSecretKey          []byte
@@ -54,6 +55,7 @@ func newApplication(c *config, configPath string) (*application, error) {
 		configPath: configPath,
 		slugToPage: make(map[string]*page),
 		widgetByID: make(map[uint64]widget),
+		todos:      newTodoStore(configPath),
 	}
 	config := &app.Config
 
@@ -548,6 +550,11 @@ func (a *application) server() (func() error, func() error) {
 	mux.HandleFunc("POST /api/bookmarks/delete", a.handleDeleteBookmarkRequest)
 	mux.HandleFunc("GET /api/icons/list", a.handleListIconsRequest)
 	mux.HandleFunc("POST /api/icons/upload", a.handleUploadIconRequest)
+	mux.HandleFunc("GET /api/todos", a.handleGetTodosRequest)
+	mux.HandleFunc("PUT /api/todos", a.handlePutTodosRequest)
+	mux.HandleFunc("POST /mcp", a.handleMCPRequest)
+	mux.HandleFunc("GET /mcp", a.handleMCPRequest)
+	mux.HandleFunc("DELETE /mcp", a.handleMCPRequest)
 	mux.HandleFunc("GET /api/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
