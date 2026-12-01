@@ -1,0 +1,61 @@
+{{ template "widget-base.html" . }}
+
+{{ define "widget-content" }}
+<div class="google-calendar-widget flex flex-column gap-12">
+    {{- if .NotConfigured }}
+    <div class="gcal-setup-hint">
+        Skonfiguruj adres iCal (<code>GOOGLE_CALENDAR_ICS_URL</code> w pliku <code>.env</code>), aby wyświetlać wydarzenia z Kalendarza Google.
+    </div>
+    {{- end }}
+
+    <div class="gcal-day-row">
+        <div class="gcal-day-header">
+            <span class="gcal-day-label">Dziś</span>
+            <span class="gcal-day-date">{{ .TodayDateLabel }}</span>
+        </div>
+        {{- if .TodayEvents }}
+        <ul class="gcal-events-list">
+            {{- range .TodayEvents }}
+            <li class="gcal-event-item"{{ if .Color }} style="--gcal-event-color: {{ .Color }};"{{ end }}>
+                <span class="gcal-event-bar" aria-hidden="true"></span>
+                <div class="gcal-event-body">
+                    <div class="gcal-event-time{{ if .AllDay }} gcal-event-allday{{ end }}">{{ .TimeLabel }}</div>
+                    <div class="gcal-event-title" title="{{ .Title }}">{{ .Title }}</div>
+                    {{- if .Location }}
+                    <div class="gcal-event-location" title="{{ .Location }}">{{ .Location }}</div>
+                    {{- end }}
+                </div>
+            </li>
+            {{- end }}
+        </ul>
+        {{- else }}
+        <div class="gcal-empty">Dziś nie ma w planach</div>
+        {{- end }}
+    </div>
+
+    <div class="gcal-day-row">
+        <div class="gcal-day-header">
+            <span class="gcal-day-label">Jutro</span>
+            <span class="gcal-day-date">{{ .TomorrowDateLabel }}</span>
+        </div>
+        {{- if .TomorrowEvents }}
+        <ul class="gcal-events-list">
+            {{- range .TomorrowEvents }}
+            <li class="gcal-event-item"{{ if .Color }} style="--gcal-event-color: {{ .Color }};"{{ end }}>
+                <span class="gcal-event-bar" aria-hidden="true"></span>
+                <div class="gcal-event-body">
+                    <div class="gcal-event-time{{ if .AllDay }} gcal-event-allday{{ end }}">{{ .TimeLabel }}</div>
+                    <div class="gcal-event-title" title="{{ .Title }}">{{ .Title }}</div>
+                    {{- if .Location }}
+                    <div class="gcal-event-location" title="{{ .Location }}">{{ .Location }}</div>
+                    {{- end }}
+                </div>
+            </li>
+            {{- end }}
+        </ul>
+        {{- else }}
+        <div class="gcal-empty">Jutro nie ma w planach</div>
+        {{- end }}
+    </div>
+</div>
+{{ end }}

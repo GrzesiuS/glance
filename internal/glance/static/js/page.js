@@ -761,61 +761,6 @@ function initThemePicker() {
     });
 }
 
-let agyCountdownInterval = null;
-
-function setupAntigravityQuota() {
-    const quotaWidgets = document.querySelectorAll('.antigravity-quota-widget');
-    if (!quotaWidgets.length) return;
-
-    if (agyCountdownInterval) {
-        clearInterval(agyCountdownInterval);
-        agyCountdownInterval = null;
-    }
-
-    quotaWidgets.forEach(widget => {
-        const tabBtns = widget.querySelectorAll('.agy-tab-btn');
-        const cards = widget.querySelectorAll('.agy-card');
-        tabBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const target = btn.dataset.target;
-                tabBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-
-                cards.forEach(card => {
-                    if (target === 'all' || card.dataset.groupId === target) {
-                        card.style.display = '';
-                    } else {
-                        card.style.display = 'none';
-                    }
-                });
-            });
-        });
-    });
-
-    const updateTimers = () => {
-        const now = Date.now();
-        document.querySelectorAll('.time-grid[data-reset-time]').forEach(grid => {
-            const resetTime = parseInt(grid.dataset.resetTime, 10);
-            if (!resetTime || isNaN(resetTime)) return;
-            const diff = Math.max(0, resetTime - now);
-            const totalSec = Math.floor(diff / 1000);
-            const h = Math.floor(totalSec / 3600);
-            const m = Math.floor((totalSec % 3600) / 60);
-            const s = totalSec % 60;
-
-            const hEl = grid.querySelector('.live-h');
-            const mEl = grid.querySelector('.live-m');
-            const sEl = grid.querySelector('.live-s');
-            if (hEl) hEl.textContent = String(h).padStart(2, '0');
-            if (mEl) mEl.textContent = String(m).padStart(2, '0');
-            if (sEl) sEl.innerHTML = `${String(s).padStart(2, '0')}<span>s</span>`;
-        });
-    };
-
-    updateTimers();
-    agyCountdownInterval = setInterval(updateTimers, 1000);
-}
-
 async function setupPage() {
     initThemePicker();
 
@@ -831,7 +776,6 @@ async function setupPage() {
         await setupCalendars();
         await setupTodos();
         await setupBookmarks();
-        setupAntigravityQuota();
         setupCarousels();
         setupSearchBoxes();
         setupCollapsibleLists();

@@ -1,0 +1,118 @@
+/* Google Calendar Widget - 1 column, 2 rows (Today / Tomorrow) */
+
+.google-calendar-widget {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+}
+
+.gcal-setup-hint {
+    font-size: var(--font-size-h6);
+    color: var(--color-text-base-muted);
+    background: var(--color-widget-background-highlight);
+    border: 1px dashed var(--color-widget-content-border);
+    border-radius: var(--border-radius);
+    padding: 0.8rem 1rem;
+    line-height: 1.45;
+}
+
+.gcal-setup-hint code {
+    color: var(--color-primary);
+    font-size: 0.95em;
+}
+
+.gcal-day-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    background: var(--color-widget-background-highlight);
+    border: 1px solid var(--color-widget-content-border);
+    border-radius: var(--border-radius);
+}
+
+.gcal-day-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.8rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-separator);
+}
+
+.gcal-day-label {
+    font-size: var(--font-size-h4);
+    font-weight: 600;
+    color: var(--color-text-highlight);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.gcal-day-date {
+    font-size: var(--font-size-h6);
+    color: var(--color-text-subdue);
+}
+
+.gcal-events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.gcal-event-item {
+    display: flex;
+    align-items: stretch;
+    gap: 0.8rem;
+    min-width: 0;
+}
+
+.gcal-event-bar {
+    width: 3px;
+    border-radius: 9999px;
+    background: var(--gcal-event-color, var(--color-primary));
+    flex-shrink: 0;
+}
+
+.gcal-event-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.gcal-event-time {
+    font-size: var(--font-size-h6);
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+}
+
+.gcal-event-time.gcal-event-allday {
+    color: var(--color-text-base-muted);
+}
+
+.gcal-event-title {
+    font-size: var(--font-size-base);
+    color: var(--color-text-highlight);
+    line-height: 1.35;
+    overflow-wrap: break-word;
+}
+
+.gcal-event-location {
+    font-size: var(--font-size-h6);
+    color: var(--color-text-subdue);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+}
+
+.gcal-empty {
+    font-size: var(--font-size-h5);
+    color: var(--color-text-subdue);
+    font-style: italic;
+    padding: 0.2rem 0;
+}

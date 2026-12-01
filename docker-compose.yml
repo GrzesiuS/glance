@@ -34,8 +34,6 @@ services:
       # Katalog na własne ikony i assety (np. ./assets/icons lub ./icons na hoście):
       - ./assets:/app/assets
       - /etc/localtime:/etc/localtime:ro
-      # Plik stanu i tokena lokalnego demona Antigravity Hub:
-      - /root/.gemini/antigravity/daemon:/app/daemon:ro
       # Odkomentuj poniższy montaż TYLKO jeśli korzystasz z widgetu 'docker-containers':
       # - /var/run/docker.sock:/var/run/docker.sock:ro
 
