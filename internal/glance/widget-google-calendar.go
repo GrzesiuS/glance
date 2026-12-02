@@ -96,6 +96,8 @@ func (widget *googleCalendarWidget) update(ctx context.Context) {
 		if !widget.canContinueUpdateAfterHandlingErr(fetchErr) {
 			return
 		}
+	} else if !widget.canContinueUpdateAfterHandlingErr(nil) {
+		return
 	}
 
 	var todayEvents, tomorrowEvents []googleCalendarEvent
