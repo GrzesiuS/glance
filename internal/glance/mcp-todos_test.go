@@ -124,3 +124,63 @@ func TestMCPTodoToolsEndToEnd(t *testing.T) {
 		t.Fatalf("expected 401 for external without token, got %d", rr.Code)
 	}
 }
+
+func TestMCPCalendarTools(t *testing.T) {
+	sampleICS := "BEGIN:VCALENDAR\r\n" +
+		"VERSION:2.0\r\n" +
+		"BEGIN:VEVENT\r\n" +
+		"UID:ev-1\r\n" +
+		"DTSTART;TZID=Europe/Warsaw:20261202T184000\r\n" +
+		"DTEND;TZID=Europe/Warsaw:20261202T191000\r\n" +
+		"SUMMARY:Stomatolog\r\n" +
+		"LOCATION:Krakow\r\n" +
+		"END:VEVENT\r\n" +
+		"BEGIN:VEVENT\r\n" +
+		"UID:ev-2\r\n" +
+		"DTSTART;VALUE=DATE:20261203\r\n" +
+		"DTEND;VALUE=DATE:20261204\r\n" +
+		"SUMMARY:Wymien filtry\r\n" +
+		"END:VEVENT\r\n" +
+		"END:VCALENDAR\r\n"
+
+	icsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(sampleICS))
+	}))
+	defer icsServer.Close()
+
+	app := &application{
+		configPath: filepath.Join(t.TempDir(), "glance.yml"),
+		widgetByID: map[uint64]widget{
+			1: &googleCalendarWidget{
+				ICalURL:  icsServer.URL,
+				Timezone: "Europe/Warsaw",
+			},
+		},
+	}
+
+	callMCP := func(body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString(body))
+		req.RemoteAddr = "127.0.0.1:5000"
+		rr := httptest.NewRecorder()
+		app.handleMCPRequest(rr, req)
+		return rr
+	}
+
+	// Verify tools/list exposes calendar_events and calendar_search
+	rr := callMCP(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "calendar_events") || !strings.Contains(rr.Body.String(), "calendar_search") {
+		t.Fatalf("tools/list missing calendar tools: %d %s", rr.Code, rr.Body.String())
+	}
+
+	// Fetch custom date range 2026-12-02 .. 2026-12-03
+	rr = callMCP(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"calendar_events","arguments":{"from":"2026-12-02","to":"2026-12-03"}}}`)
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "Stomatolog") || !strings.Contains(rr.Body.String(), "Wymien filtry") {
+		t.Fatalf("calendar_events failed: %d %s", rr.Code, rr.Body.String())
+	}
+
+	// Search by keyword
+	rr = callMCP(`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"calendar_search","arguments":{"query":"stomatolog","days_back":365,"days_ahead":365}}}`)
+	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "Krakow") {
+		t.Fatalf("calendar_search failed: %d %s", rr.Code, rr.Body.String())
+	}
+}

@@ -1,6 +1,7 @@
 package glance
 
 import (
+	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
@@ -185,11 +186,12 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 		})
 
 	case "tools/list":
+		tools := append(mcpTodoToolsDefinition(), mcpCalendarToolsDefinition()...)
 		writeJSONRPC(w, http.StatusOK, jsonRPCResponse{
 			JSONRPC: "2.0",
 			ID:      req.ID,
 			Result: map[string]any{
-				"tools": mcpTodoToolsDefinition(),
+				"tools": tools,
 			},
 		})
 
@@ -206,7 +208,7 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 			})
 			return
 		}
-		result := a.executeMCPTodoTool(callParams.Name, callParams.Arguments)
+		result := a.executeMCPTodoTool(r.Context(), callParams.Name, callParams.Arguments)
 		writeJSONRPC(w, http.StatusOK, jsonRPCResponse{
 			JSONRPC: "2.0",
 			ID:      req.ID,
@@ -373,7 +375,14 @@ func mcpTodoToolsDefinition() []map[string]any {
 	}
 }
 
-func (a *application) executeMCPTodoTool(name string, rawArgs json.RawMessage) map[string]any {
+func (a *application) executeMCPTodoTool(ctx context.Context, name string, rawArgs json.RawMessage) map[string]any {
+	switch name {
+	case "calendar_events":
+		return a.executeMCPCalendarEvents(ctx, rawArgs)
+	case "calendar_search":
+		return a.executeMCPCalendarSearch(ctx, rawArgs)
+	}
+
 	store := a.getTodoStore()
 
 	switch name {
