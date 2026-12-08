@@ -5,11 +5,17 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"strings"
+	"time"
 )
+
+const externalMCPHost = "todo.szczurek.priv.pl"
+
+var mcpLogger = slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
 type jsonRPCRequest struct {
 	JSONRPC string          `json:"jsonrpc"`
@@ -37,27 +43,60 @@ func isPrivateOrLocalIP(ip net.IP) bool {
 	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast()
 }
 
-func extractClientIP(r *http.Request) net.IP {
-	remoteHost := r.RemoteAddr
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		remoteHost = host
+func parseHeaderIP(raw string) net.IP {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return nil
 	}
-	remoteIP := net.ParseIP(strings.Trim(remoteHost, "[]"))
+	if host, _, err := net.SplitHostPort(s); err == nil {
+		s = host
+	}
+	return net.ParseIP(strings.Trim(s, "[]"))
+}
 
-	// If request arrived from a local/private reverse proxy (e.g. Caddy/Nginx),
-	// inspect X-Forwarded-For / X-Real-IP to determine the real client IP.
+func isExternalMCPHost(hostHeader string) bool {
+	host := strings.TrimSpace(hostHeader)
+	if host == "" {
+		return false
+	}
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	host = strings.TrimSuffix(strings.ToLower(strings.Trim(host, "[]")), ".")
+	return host == externalMCPHost
+}
+
+func extractClientIP(r *http.Request) net.IP {
+	remoteIP := parseHeaderIP(r.RemoteAddr)
+
+	// If request arrived from a trusted local/private reverse proxy (e.g. Caddy),
+	// prefer CF-Connecting-IP, then X-Real-IP, then the rightmost non-private IP
+	// in X-Forwarded-For (never parts[0], which is attacker-spoofable).
 	if isPrivateOrLocalIP(remoteIP) {
-		if xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); xff != "" {
-			parts := strings.Split(xff, ",")
-			if len(parts) > 0 {
-				if fwdIP := net.ParseIP(strings.TrimSpace(parts[0])); fwdIP != nil {
-					return fwdIP
+		if cfIP := parseHeaderIP(r.Header.Get("CF-Connecting-IP")); cfIP != nil {
+			return cfIP
+		}
+		if realIP := parseHeaderIP(r.Header.Get("X-Real-IP")); realIP != nil {
+			return realIP
+		}
+		if xffValues := r.Header.Values("X-Forwarded-For"); len(xffValues) > 0 {
+			joined := strings.Join(xffValues, ",")
+			parts := strings.Split(joined, ",")
+			var rightmostPrivate net.IP
+			for i := len(parts) - 1; i >= 0; i-- {
+				ip := parseHeaderIP(parts[i])
+				if ip == nil {
+					continue
+				}
+				if !isPrivateOrLocalIP(ip) {
+					return ip
+				}
+				if rightmostPrivate == nil {
+					rightmostPrivate = ip
 				}
 			}
-		}
-		if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
-			if realIP := net.ParseIP(xri); realIP != nil {
-				return realIP
+			if rightmostPrivate != nil {
+				return rightmostPrivate
 			}
 		}
 	}
@@ -65,8 +104,69 @@ func extractClientIP(r *http.Request) net.IP {
 	return remoteIP
 }
 
+func clientIPString(r *http.Request) string {
+	if ip := extractClientIP(r); ip != nil {
+		return ip.String()
+	}
+	return ""
+}
+
 func isLocalNetworkRequest(r *http.Request) bool {
+	remoteIP := parseHeaderIP(r.RemoteAddr)
+	if !isPrivateOrLocalIP(remoteIP) {
+		return false
+	}
+
+	if isExternalMCPHost(r.Host) {
+		return false
+	}
+
+	if strings.TrimSpace(r.Header.Get("CF-Connecting-IP")) != "" {
+		return false
+	}
+
+	if xri := strings.TrimSpace(r.Header.Get("X-Real-IP")); xri != "" {
+		if ip := parseHeaderIP(xri); !isPrivateOrLocalIP(ip) {
+			return false
+		}
+	}
+
+	if xffValues := r.Header.Values("X-Forwarded-For"); len(xffValues) > 0 {
+		joined := strings.Join(xffValues, ",")
+		for _, part := range strings.Split(joined, ",") {
+			trimmed := strings.TrimSpace(part)
+			if trimmed == "" {
+				continue
+			}
+			if ip := parseHeaderIP(trimmed); !isPrivateOrLocalIP(ip) {
+				return false
+			}
+		}
+	}
+
 	return isPrivateOrLocalIP(extractClientIP(r))
+}
+
+func extractProvidedMCPToken(r *http.Request) (token string, authPresent bool) {
+	auth := strings.TrimSpace(r.Header.Get("Authorization"))
+	if auth != "" {
+		if len(auth) >= 6 && strings.EqualFold(auth[:6], "Bearer") {
+			rest := strings.TrimSpace(auth[6:])
+			if rest == "" {
+				return "", false
+			}
+			if len(auth) > 7 && strings.EqualFold(auth[:7], "Bearer ") {
+				return strings.TrimSpace(auth[7:]), true
+			}
+		}
+		return "", true
+	}
+
+	if hdr := strings.TrimSpace(r.Header.Get("X-MCP-Token")); hdr != "" {
+		return hdr, true
+	}
+
+	return "", false
 }
 
 func isValidMCPToken(r *http.Request, expectedToken string) bool {
@@ -75,29 +175,50 @@ func isValidMCPToken(r *http.Request, expectedToken string) bool {
 		return false
 	}
 
-	var provided string
-	auth := strings.TrimSpace(r.Header.Get("Authorization"))
-	if len(auth) > 7 && strings.EqualFold(auth[:7], "Bearer ") {
-		provided = strings.TrimSpace(auth[7:])
-	} else if hdr := strings.TrimSpace(r.Header.Get("X-MCP-Token")); hdr != "" {
-		provided = hdr
-	}
-
+	provided, _ := extractProvidedMCPToken(r)
 	if provided == "" {
 		return false
 	}
 	return subtle.ConstantTimeCompare([]byte(provided), []byte(expectedToken)) == 1
 }
 
-func authorizeMCPRequest(r *http.Request) bool {
+func authorizeMCPRequestWithReason(r *http.Request) (allowed bool, authMode string, failReason string) {
 	if isLocalNetworkRequest(r) {
-		return true
+		return true, "local_lan", ""
 	}
-	return isValidMCPToken(r, os.Getenv("MCP_TOKEN"))
+
+	provided, authPresent := extractProvidedMCPToken(r)
+	if !authPresent {
+		return false, "", "missing_token"
+	}
+
+	expectedToken := strings.TrimSpace(os.Getenv("MCP_TOKEN"))
+	if expectedToken == "" || provided == "" || subtle.ConstantTimeCompare([]byte(provided), []byte(expectedToken)) != 1 {
+		return false, "", "invalid_token"
+	}
+
+	return true, "token", ""
+}
+
+func authorizeMCPRequest(r *http.Request) bool {
+	allowed, _, _ := authorizeMCPRequestWithReason(r)
+	return allowed
 }
 
 func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
-	if !authorizeMCPRequest(r) {
+	start := time.Now()
+	clientIP := clientIPString(r)
+
+	allowed, authMode, failReason := authorizeMCPRequestWithReason(r)
+	if !allowed {
+		mcpLogger.Warn("mcp.auth_failed",
+			"client_ip", clientIP,
+			"cf_country", strings.TrimSpace(r.Header.Get("CF-IPCountry")),
+			"host", r.Host,
+			"method", r.Method,
+			"user_agent", r.UserAgent(),
+			"reason", failReason,
+		)
 		w.Header().Set("WWW-Authenticate", `Bearer realm="glance-mcp"`)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
@@ -111,17 +232,44 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	logRequest := func(rpcMethod, toolName string, statusCode int) {
+		attrs := []any{
+			"client_ip", clientIP,
+			"auth_mode", authMode,
+			"rpc_method", rpcMethod,
+		}
+		if toolName != "" {
+			attrs = append(attrs, "tool_name", toolName)
+		}
+		attrs = append(attrs,
+			"status_code", statusCode,
+			"duration_ms", time.Since(start).Milliseconds(),
+		)
+		mcpLogger.Info("mcp.request", attrs...)
+	}
+
 	switch r.Method {
 	case http.MethodDelete:
 		w.WriteHeader(http.StatusNoContent)
+		logRequest("DELETE", "", http.StatusNoContent)
 		return
 	case http.MethodGet:
+		mcpLogger.Warn("mcp.invalid_request",
+			"client_ip", clientIP,
+			"method", r.Method,
+			"reason", "method_not_allowed",
+		)
 		w.Header().Set("Allow", "POST, DELETE")
 		http.Error(w, "Method Not Allowed: use POST for MCP JSON-RPC requests", http.StatusMethodNotAllowed)
 		return
 	case http.MethodPost:
 		// handled below
 	default:
+		mcpLogger.Warn("mcp.invalid_request",
+			"client_ip", clientIP,
+			"method", r.Method,
+			"reason", "method_not_allowed",
+		)
 		w.Header().Set("Allow", "POST, DELETE")
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 		return
@@ -129,6 +277,11 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 
 	var req jsonRPCRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
+		mcpLogger.Warn("mcp.invalid_request",
+			"client_ip", clientIP,
+			"method", r.Method,
+			"reason", "invalid_json",
+		)
 		writeJSONRPC(w, http.StatusBadRequest, jsonRPCResponse{
 			JSONRPC: "2.0",
 			Error:   &jsonRPCError{Code: -32700, Message: "Parse error: invalid JSON"},
@@ -137,6 +290,11 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.JSONRPC != "" && req.JSONRPC != "2.0" {
+		mcpLogger.Warn("mcp.invalid_request",
+			"client_ip", clientIP,
+			"method", r.Method,
+			"reason", "invalid_jsonrpc_version",
+		)
 		writeJSONRPC(w, http.StatusBadRequest, jsonRPCResponse{
 			JSONRPC: "2.0",
 			ID:      req.ID,
@@ -148,6 +306,7 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 	// JSON-RPC notifications have no id and expect 202 Accepted
 	if strings.HasPrefix(req.Method, "notifications/") || len(req.ID) == 0 || string(req.ID) == "null" {
 		w.WriteHeader(http.StatusAccepted)
+		logRequest(req.Method, "", http.StatusAccepted)
 		return
 	}
 
@@ -177,6 +336,7 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 				},
 			},
 		})
+		logRequest(req.Method, "", http.StatusOK)
 
 	case "ping":
 		writeJSONRPC(w, http.StatusOK, jsonRPCResponse{
@@ -184,6 +344,7 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 			ID:      req.ID,
 			Result:  map[string]any{},
 		})
+		logRequest(req.Method, "", http.StatusOK)
 
 	case "tools/list":
 		tools := append(mcpTodoToolsDefinition(), mcpCalendarToolsDefinition()...)
@@ -194,6 +355,7 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 				"tools": tools,
 			},
 		})
+		logRequest(req.Method, "", http.StatusOK)
 
 	case "tools/call":
 		var callParams struct {
@@ -201,6 +363,11 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 			Arguments json.RawMessage `json:"arguments"`
 		}
 		if err := json.Unmarshal(req.Params, &callParams); err != nil {
+			mcpLogger.Warn("mcp.invalid_request",
+				"client_ip", clientIP,
+				"method", r.Method,
+				"reason", "invalid_tool_params",
+			)
 			writeJSONRPC(w, http.StatusOK, jsonRPCResponse{
 				JSONRPC: "2.0",
 				ID:      req.ID,
@@ -214,6 +381,7 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 			ID:      req.ID,
 			Result:  result,
 		})
+		logRequest(req.Method, callParams.Name, http.StatusOK)
 
 	default:
 		writeJSONRPC(w, http.StatusOK, jsonRPCResponse{
@@ -221,6 +389,7 @@ func (a *application) handleMCPRequest(w http.ResponseWriter, r *http.Request) {
 			ID:      req.ID,
 			Error:   &jsonRPCError{Code: -32601, Message: fmt.Sprintf("Method not found: %s", req.Method)},
 		})
+		logRequest(req.Method, "", http.StatusOK)
 	}
 }
 
